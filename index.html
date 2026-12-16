@@ -345,6 +345,24 @@
       return url.href;
     }
 
+    // GitHub Pages の同一オリジンに端末IDを保存し、GASへ引き継ぎます。
+    // IDだけではログインできず、GAS側で4桁コードと照合します。
+    function getOrCreateDeviceId() {
+      const key = "spwDeviceId";
+      try {
+        let id = localStorage.getItem(key) || "";
+        if (!/^[a-f0-9]{64}$/i.test(id)) {
+          const bytes = new Uint8Array(32);
+          crypto.getRandomValues(bytes);
+          id = Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
+          localStorage.setItem(key, id);
+        }
+        return id;
+      } catch (error) {
+        return "";
+      }
+    }
+
     // GASへ移動
     async function openApp() {
 
@@ -352,10 +370,14 @@
       loading.style.display = "block";
 
       try {
-        const url = await getRedirectUrl();
+        const url = new URL(await getRedirectUrl());
+        const deviceId = getOrCreateDeviceId();
+        if (deviceId) {
+          url.hash = "spwDevice=" + encodeURIComponent(deviceId);
+        }
 
         setTimeout(() => {
-          window.location.replace(url);
+          window.location.replace(url.href);
         }, 1000);
 
       } catch (error) {
