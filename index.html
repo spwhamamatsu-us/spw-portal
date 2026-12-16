@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>SPW HAMAMATSU</title>
+
+  <link rel="icon" href="favicon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #f8f7f0;
+      font-family: sans-serif;
+    }
+
+    .loading {
+      text-align: center;
+    }
+
+    .logo {
+      width: 180px;
+      height: 180px;
+      object-fit: contain;
+    }
+
+    .message {
+      margin-top: 20px;
+      color: #24543b;
+      font-size: 16px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="loading">
+    <img src="icon-512.png" class="logo" alt="SPW HAMAMATSU">
+    <div class="message" id="message">読み込み中...</div>
+  </div>
+
+  <script>
+    async function start() {
+      try {
+        const response = await fetch(
+          "config.json?t=" + Date.now(),
+          { cache: "no-store" }
+        );
+
+        if (!response.ok) {
+          throw new Error("設定を取得できません");
+        }
+
+        const config = await response.json();
+        const url = config.redirectUrl;
+
+        if (!url) {
+          document.getElementById("message").textContent =
+            "転送先URLが設定されていません";
+          return;
+        }
+
+        const target = new URL(url);
+
+        if (
+          target.protocol !== "https:" ||
+          target.hostname !== "script.google.com" ||
+          !target.pathname.endsWith("/exec")
+        ) {
+          throw new Error("転送先URLが正しくありません");
+        }
+
+        setTimeout(() => {
+          window.location.replace(target.href);
+        }, 1000);
+
+      } catch (error) {
+        document.getElementById("message").textContent =
+          "読み込みに失敗しました";
+      }
+    }
+
+    start();
+  </script>
+
+</body>
+</html>
